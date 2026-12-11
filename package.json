@@ -1,0 +1,15 @@
+{
+  "name": "gravity-thief",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "GRAVITY THIEF — a 2.5D physics adventure for the browser (three.js, PWA).",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node tests/physics.test.mjs && node tests/levels.test.mjs",
+    "test:browser": "node tests/browser.test.mjs",
+    "precache": "node tools/gen-precache.mjs",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "devDependencies": { "puppeteer-core": "^24.0.0" }
+}

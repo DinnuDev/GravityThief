@@ -1,0 +1,14 @@
+/* Accessibility: visible focus, reduced motion, high-contrast support. */
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .logo .drop, .grav-state svg, .dlg-next { animation: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --ink-2: rgba(236, 230, 216, 0.9); --ink-3: rgba(236, 230, 216, 0.75); --line: rgba(236, 230, 216, 0.4); }
+  .objective, .toast, .core-gauge, .prompt, .hint { background: rgba(0, 0, 0, 0.92); }
+}
+@media (forced-colors: active) {
+  .health i { forced-color-adjust: none; }
+  .cg-pips i.on { background: CanvasText; }
+}

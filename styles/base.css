@@ -1,0 +1,61 @@
+/* Gravity Thief — base tokens and resets. "Industrial Dusk": sodium amber against cold teal. */
+:root {
+  --ink: #ece6d8;
+  --ink-2: rgba(236, 230, 216, 0.72);
+  --ink-3: rgba(236, 230, 216, 0.46);
+  --bg: #0b1215;
+  --panel: rgba(11, 17, 20, 0.9);
+  --panel-2: rgba(20, 28, 31, 0.92);
+  --line: rgba(236, 230, 216, 0.14);
+  --line-2: rgba(236, 230, 216, 0.28);
+  --cyan: #9fe3e6;
+  --amber: #e8b04a;
+  --red: #d0553f;
+  --display: "Bahnschrift", "DIN Alternate", "DIN Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "Inter", "Segoe UI", "Helvetica Neue", system-ui, -apple-system, sans-serif;
+  --text-scale: 1;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r: 2px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-size: calc(16px * var(--text-scale));
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+#game { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; outline: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+kbd {
+  font-family: var(--display); font-size: 0.82em; letter-spacing: 0.04em; padding: 1px 6px; border: 1px solid var(--line-2);
+  border-bottom-width: 2px; border-radius: 3px; background: rgba(255, 255, 255, 0.04); color: var(--ink); white-space: nowrap;
+}
+.hidden { display: none !important; }
+a { color: var(--cyan); }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; color: var(--ink-2); }
+.screen { position: fixed; inset: 0; display: none; z-index: 20; }
+.screen.show { display: flex; }
+.screen.overlay { background: rgba(6, 10, 12, 0.72); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); align-items: center; justify-content: center; z-index: 40; }
+.noscript { position: fixed; inset: 0; display: grid; place-items: center; }
+
+/* Logo: the A of GRAVITY hangs lower than its neighbours, as if it lost its footing. */
+.logo {
+  font-family: var(--display); font-weight: 700; font-size: clamp(40px, 7.2vw, 92px); line-height: 0.9; letter-spacing: 0.06em; white-space: nowrap;
+  margin: 0; color: var(--ink); text-transform: uppercase;
+}
+.logo .drop { display: inline-block; transform: translateY(0.12em) rotate(-4deg); color: var(--amber); animation: drift 6s ease-in-out infinite; }
+.logo .thief { letter-spacing: 0.52em; font-size: 0.5em; color: var(--ink-2); font-weight: 600; margin-left: 0.08em; }
+.logo.small { font-size: 28px; letter-spacing: 0.08em; }
+@keyframes drift { 0%, 100% { transform: translateY(0.12em) rotate(-4deg); } 50% { transform: translateY(0.02em) rotate(-2deg); } }
+
+#loading { background: var(--bg); align-items: center; justify-content: center; z-index: 60; }
+.load-inner { width: min(360px, 80vw); text-align: center; }
+.load-bar { height: 2px; background: var(--line); margin: var(--s5) 0 var(--s3); overflow: hidden; }
+.load-bar i { display: block; height: 100%; background: var(--amber); transform-origin: left; transform: scaleX(0); transition: transform 0.3s var(--ease); }
+#loadText { color: var(--ink-3); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; font-family: var(--display); }

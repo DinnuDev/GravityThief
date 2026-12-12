@@ -17,6 +17,8 @@
 .t-small { width: calc(var(--b) * 0.68); height: calc(var(--b) * 0.68); }
 .t-cycle { right: calc(var(--b) * 1.45); bottom: calc(var(--b) * 1.35); }
 .t-interact { right: calc(var(--b) * 2.25); bottom: calc(var(--b) * 0.35); width: calc(var(--b) * 0.9); height: calc(var(--b) * 0.9); border-color: var(--ink); background: rgba(236, 230, 216, 0.15); }
+.t-rewind { right: calc(var(--b) * 2.35); bottom: calc(var(--b) * 1.45); }
+.t-rewind svg { fill: currentColor; stroke: none; }
 .t-pause { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); width: 48px; height: 48px; pointer-events: auto; display: grid; place-items: center; opacity: var(--touch-opacity); background: rgba(8, 13, 15, 0.5); border-radius: 4px; }
 .t-pause svg { width: 20px; height: 20px; stroke: var(--ink); stroke-width: 2.5; fill: none; }
 #touch:not(.hidden) ~ #hud #pauseBtn, body.touching #pauseBtn { display: none; }
@@ -63,4 +65,11 @@
   .t-joyzone { width: 55%; height: 45%; }
   .row { grid-template-columns: 1fr; gap: var(--s2); }
   .row output { text-align: left; }
+}
+
+/* 0.3: keep the top-right cluster clear of the objective on phones */
+@media (max-width: 1000px), (max-height: 500px) {
+  .grav-state span { display: none; }
+  .grav-state { padding: 6px; }
+  .motes { font-size: 0.72rem; padding: 4px 8px; }
 }

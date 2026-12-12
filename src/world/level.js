@@ -1,11 +1,11 @@
 // Builds a playable level (physics + entities) from chapter data and runs it.
 import { PhysicsWorld, GravityField, STEP } from '../physics/world.js';
-import { Solid, Prop, Plate, Door, Hung, Lift, Stake, Checkpoint, Trigger, Interactable, Hazard, Chalk, Figure } from './entities.js';
+import { Solid, Prop, Plate, Door, Hung, Lift, Stake, Checkpoint, Trigger, Interactable, Hazard, Chalk, Figure, Mote } from './entities.js';
 import { ScrapDrone, Crawler } from '../enemies/enemies.js';
 import { Player } from '../player/player.js';
 
 const TYPES = { solid: Solid, prop: Prop, plate: Plate, door: Door, hung: Hung, lift: Lift, stake: Stake,
-  checkpoint: Checkpoint, trigger: Trigger, use: Interactable, hazard: Hazard, chalk: Chalk, figure: Figure, drone: ScrapDrone, crawler: Crawler };
+  checkpoint: Checkpoint, trigger: Trigger, use: Interactable, hazard: Hazard, chalk: Chalk, figure: Figure, mote: Mote, drone: ScrapDrone, crawler: Crawler };
 
 export class Level {
   constructor(chapter, events, core) {

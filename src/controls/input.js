@@ -10,11 +10,12 @@ export const DEFAULT_BINDINGS = {
   transfer: ['KeyR'],
   interact: ['KeyE'],
   cycle: ['Tab'],
+  rewind: ['KeyZ', 'Backspace'],
   pause: ['Escape', 'KeyP'],
 };
 export const ACTION_LABELS = {
   left: 'Move left', right: 'Move right', jump: 'Jump', run: 'Run', extract: 'Extract heft',
-  transfer: 'Transfer heft', interact: 'Interact', cycle: 'Cycle target', pause: 'Pause',
+  transfer: 'Transfer heft', interact: 'Interact', cycle: 'Cycle target', rewind: 'Rewind time (hold)', pause: 'Pause',
 };
 
 export class Input {
@@ -76,7 +77,7 @@ export class Input {
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
       const b = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.4));
-      const now = { a: b(0), b: b(1), x: b(2), rb: b(5), lt: b(6), rt: b(7), start: b(9), left: b(14), right: b(15), up: b(12) };
+      const now = { a: b(0), b: b(1), x: b(2), lb: b(4), rb: b(5), lt: b(6), rt: b(7), start: b(9), left: b(14), right: b(15), up: b(12) };
       const edge = (k) => now[k] && !this.gpPrev[k];
       let lx = gp.axes[0] || 0; if (Math.abs(lx) < 0.18) lx = 0;
       if (now.left) lx = -1; if (now.right) lx = 1;
@@ -85,7 +86,7 @@ export class Input {
       const any = lx || rx || ry || Object.values(now).some(Boolean);
       if (any) this.lastDevice = 'gamepad';
       const st = { moveX: lx, run: now.b, jumpHeld: now.a || now.up, jumpPressed: edge('a') || edge('up'),
-        extract: now.rt, transfer: now.lt, interactPressed: edge('x'), cyclePressed: edge('rb'), pausePressed: edge('start'), aimX: rx, aimY: -ry };
+        extract: now.rt, transfer: now.lt, interactPressed: edge('x'), cyclePressed: edge('rb'), pausePressed: edge('start'), rewind: now.lb, aimX: rx, aimY: -ry };
       this.gpPrev = now;
       return st;
     }
@@ -96,7 +97,7 @@ export class Input {
   poll() {
     const s = {
       moveX: 0, run: false, analog: false, jumpPressed: false, jumpHeld: false, extract: false, transfer: false,
-      interactPressed: false, cyclePressed: false, pausePressed: false, aimMode: 'auto', aimScreen: null, aimStick: null, tap: null,
+      interactPressed: false, cyclePressed: false, pausePressed: false, rewind: false, aimMode: 'auto', aimScreen: null, aimStick: null, tap: null,
     };
     if (this.enabled) {
       s.moveX = (this.key('right') ? 1 : 0) - (this.key('left') ? 1 : 0);
@@ -108,13 +109,14 @@ export class Input {
       s.interactPressed = this.keyPressed('interact');
       s.cyclePressed = this.keyPressed('cycle');
       s.pausePressed = this.keyPressed('pause');
+      s.rewind = this.key('rewind');
       if (this.mouse.inside && this.lastDevice === 'keyboard') { s.aimMode = 'mouse'; s.aimScreen = { x: this.mouse.x, y: this.mouse.y }; }
       const gp = this.readGamepad();
       if (gp) {
         if (gp.moveX) { s.moveX = gp.moveX; s.analog = true; }
         s.run ||= gp.run; s.jumpHeld ||= gp.jumpHeld; s.jumpPressed ||= gp.jumpPressed;
         s.extract ||= gp.extract; s.transfer ||= gp.transfer; s.interactPressed ||= gp.interactPressed;
-        s.cyclePressed ||= gp.cyclePressed; s.pausePressed ||= gp.pausePressed;
+        s.cyclePressed ||= gp.cyclePressed; s.pausePressed ||= gp.pausePressed; s.rewind ||= gp.rewind;
         if (this.lastDevice === 'gamepad') {
           s.aimMode = (gp.aimX || gp.aimY) ? 'stick' : 'auto';
           s.aimStick = { x: gp.aimX, y: gp.aimY };
@@ -125,7 +127,7 @@ export class Input {
         if (t.moveX) { s.moveX = t.moveX; s.analog = true; }
         s.run ||= t.run; s.jumpHeld ||= t.jumpHeld; s.jumpPressed ||= t.jumpPressed;
         s.extract ||= t.extract; s.transfer ||= t.transfer; s.interactPressed ||= t.interactPressed;
-        s.cyclePressed ||= t.cyclePressed; s.pausePressed ||= t.pausePressed;
+        s.cyclePressed ||= t.cyclePressed; s.pausePressed ||= t.pausePressed; s.rewind ||= t.rewind;
         s.aimMode = 'auto';
       }
       if (this.tap && performance.now() - this.tap.t < 400) { s.tap = this.tap; }

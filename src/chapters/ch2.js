@@ -1,5 +1,6 @@
 // CHAPTER 2 — THE FIRST THEFT (Halvard, Low Yards)
 import D from '../../data/dialogue/ch2.js';
+import { moteLine, moteArc } from '../world/entities.js';
 
 const S = (x0, x1, y0, y1, mat = 'concrete', extra = {}) => ({ t: 'solid', x0, x1, y0, y1, mat, ...extra });
 
@@ -75,6 +76,17 @@ export default {
     { t: 'figure', id: 'witness2', x: 114, y: 11.6, hidden: true },
     { t: 'trigger', id: 'elevator', x0: 112.5, x1: 116, y0: 5, y1: 11 },
     S(130, 134, 6, 30, 'brick'),
+    // weight motes
+    ...moteLine(-2, 1.2, 5, 1.2, 4),
+    ...moteLine(15.4, 3.2, 19.6, 3.2, 3),
+    ...moteLine(25.5, 1.2, 29, 1.2, 3),
+    ...moteLine(42, 1.6, 42, 5.4, 4),
+    ...moteArc(43, 47, 6.6, 1.6, 3),
+    ...moteArc(55, 74, 7, 3.5, 6),
+    ...moteLine(81, 8.4, 81, 13.2, 4),
+    ...moteLine(75, 14.4, 78.5, 14.4, 3),
+    ...moteLine(98, 7.2, 100.2, 7.2, 2),
+    ...moteLine(104, 7.2, 110, 7.2, 4),
   ],
 
   hints: {

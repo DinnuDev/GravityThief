@@ -2,7 +2,16 @@
 
 Legend: ✅ done and tested · 🟡 done, partially tested · ⬜ not started. "Tested" means covered by `tests/` or verified in the browser QA run; see `QA_CHECKLIST.md` for evidence.
 
-_Last checkpoint: build 0.2 (2026-12-11)._
+_Last checkpoint: build 0.3 (2026-12-12)._
+
+## Build 0.3 — feel, forgiveness, visuals ✅ (player feedback: "not addictive", "can't undo mistakes", "cube-like")
+- ✅ Hold-to-rewind (`src/core/rewind.js`): 10 s of physical state recorded at 30 Hz (bodies, puzzle entities, enemies, Core stored/charge); plays back at 1.5×. Narrative state (triggers, dialogue, motes, checkpoints) is deliberately not rewound. Keys Z/Backspace, gamepad LB, touch button. Tested (B).
+- ✅ Falls no longer cost health: `player.toSafeGround()` returns Cass to the last static ledge she stood on (0.6 m from edges). Tested (B).
+- ✅ Movement feel: faster acceleration, wall slide + wall jump (no climbing one wall), apex hang, stronger fall, jump buffer/coyote kept. Level tests retuned (N).
+- ✅ Reward loop: light motes (Mote entity, magnetised pickup) along arcs and detours — 34 in Ch1, 36 in Ch2; pentatonic combo chime; HUD counter with chain badge; chapter rank S/A/B/C with best rank in profile; 2 new achievements.
+- ✅ Juice: GPU particle pool (dust on jump/land/run, wall scrape, mote burst, shock, kills, respawn), squash & stretch, hit-stop on kills/shocks, platform-snap camera with velocity look-ahead.
+- ✅ Visuals: rounded models (lathe/capsule/sphere people with knees, elbows, verlet scarf; round drones, crawlers, Sorrel), RoundedBox props and level geometry, rubble/weed decor, skyline with roofs/domes/spires/water towers, floating islands with cottages, clouds, sun glow, haze, ruined arched back walls, UnrealBloom on medium/high quality.
+- 🟡 Bloom and particles verified in headless Chrome only; real-device performance not measured.
 
 ## Phase 1 — Design ✅
 - ✅ Game design document (`GAME_DESIGN_DOCUMENT.md`) — pillars, controls, upgrade progression, puzzle principles, UI/UX spec, asset list, roadmap
@@ -47,11 +56,11 @@ _Last checkpoint: build 0.2 (2026-12-11)._
 ## Phase 6 — Polish
 - ✅ Procedural audio: chapter music, wind, creaks, distinct extract/transfer/full/refuse/ground/impact/shock/snap/door/plate sounds, core beam hum
 - ✅ Adaptive resolution + visibility pause
-- 🟡 Animation is procedural and simple (limb swing); no authored animation
+- 🟡 Animation is procedural (two-segment limbs with knees/elbows, squash & stretch, scarf physics); no authored animation
 
 ## Phase 7 — QA and delivery
-- ✅ Node tests: physics (7), level playthrough (27 steps)
-- ✅ Browser QA: 14 checks in headless Chrome
+- ✅ Node tests: physics (7), level playthrough (24 steps)
+- ✅ Browser QA: 16 checks in headless Chrome (adds rewind and safe-ground respawn)
 - ✅ PWA: manifest, icons, versioned service worker, offline boot verified
 - ⬜ Real-device testing (iOS Safari, Android Chrome, Firefox) — not done
 - ⬜ PWA install prompt verified on a device — not done

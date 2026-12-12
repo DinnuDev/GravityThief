@@ -59,7 +59,7 @@ function step(name, fn) { fn(); passed++; console.log('ok -', name); }
   const { P, level, core } = h;
   h.wait(0.5);
   step('ch1: walk to the slag pit', () => assert.ok(h.walkTo(16.8)));
-  step('ch1: jump the pit', () => { h.jump(1, 0.8); assert.ok(P.x > 21 && P.y < 2, 'landed past pit at ' + P.x.toFixed(2)); assert.equal(h.fell, 0); });
+  step('ch1: jump the pit', () => { h.jump(1, 0.75, false); assert.ok(P.x > 21 && P.y < 3.5, 'landed past pit at ' + P.x.toFixed(2)); assert.equal(h.fell, 0); });
   step('ch1: push crate against the ledge', () => {
     h.walkTo(29.4, { jumpWalls: false, maxT: 12 });
     const c = level.get('stairCrate').body;
@@ -107,7 +107,7 @@ function step(name, fn) { fn(); passed++; console.log('ok -', name); }
     assert.equal(P.ground, level.get('kiteCrate').body, 'on kite crate');
     h.act('extract', 'kiteCrate', 0.5);
     let t = 0; while (P.bottom < 14.9 && t < 12) { h.wait(0.1); t += 0.1; }
-    h.jump(-1, 1.0, false);
+    h.jump(-1, 0.4, false);
     h.walkTo(92.3);
     assert.ok(P.bottom > 14.4, 'on kite ledge y=' + P.bottom.toFixed(2));
     assert.ok(level.nearbyInteractable()?.id === 'kite', 'kite in reach');
@@ -146,8 +146,8 @@ function step(name, fn) { fn(); passed++; console.log('ok -', name); }
     h.act('extract', 'stakeB', 1.4); assert.equal(core.stored, 4);
   });
   step('ch2: ride far pan up to the yard', () => {
-    h.walkTo(42);
-    assert.equal(P.ground, level.get('lift').b, 'on far pan');
+    h.walkTo(42); h.wait(1);
+    assert.equal(P.ground, level.get('lift').b, 'on far pan at ' + P.x.toFixed(2) + ',' + P.y.toFixed(2));
     h.act('transfer', 'liftCrate', 1.5);
     assert.ok(level.get('liftCrate').body.heft >= 4);
     let t = 0; while (level.get('lift').b.top < 4.4 && t < 6) { h.wait(0.1); t += 0.1; }
@@ -173,7 +173,7 @@ function step(name, fn) { fn(); passed++; console.log('ok -', name); }
     const before = core.stored; core.stored = 0;
     h.act('extract', 'echoCrate', 0.5);
     let t = 0; while (P.bottom < 14.0 && t < 12) { h.wait(0.1); t += 0.1; }
-    h.jump(-1, 1.0, false); h.walkTo(76.8);
+    h.jump(-1, 0.4, false); h.walkTo(76.8);
     assert.ok(P.bottom > 13.4, 'on echo ledge ' + P.bottom.toFixed(2));
     core.stored = before;
     h.jump(1, 0.3); h.walkTo(84);

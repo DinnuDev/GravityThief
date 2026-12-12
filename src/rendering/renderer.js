@@ -1,5 +1,9 @@
 // Three.js renderer wrapper: resolution management, quality tiers, camera framing.
 import * as THREE from '../../vendor/three.module.js';
+import { EffectComposer } from '../../vendor/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from '../../vendor/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '../../vendor/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from '../../vendor/addons/postprocessing/OutputPass.js';
 
 export class Renderer {
   constructor(canvas) {
@@ -26,9 +30,25 @@ export class Renderer {
     this.quality = auto ? (coarse ? 'medium' : 'high') : q;
     this.autoQuality = auto;
     this.gl.shadowMap.enabled = this.quality !== 'low';
-    this.gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.gl.shadowMap.type = THREE.PCFShadowMap;
     this.maxPR = this.quality === 'high' ? 2 : this.quality === 'medium' ? 1.5 : 1;
+    this.setupPost(this.quality !== 'low');
     this.resize();
+  }
+
+  // Post-processing: soft bloom so the Core, motes, lamps and beams actually glow.
+  setupPost(on) {
+    if (!on) { this.composer = null; return; }
+    if (!this.composer) {
+      try {
+        this.composer = new EffectComposer(this.gl);
+        this.composer.addPass(new RenderPass(this.scene, this.camera));
+        this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.45, 0.82);
+        this.composer.addPass(this.bloom);
+        this.composer.addPass(new OutputPass());
+      } catch (e) { console.warn('post-processing unavailable', e); this.composer = null; }
+    }
+    if (this.bloom) this.bloom.strength = this.quality === 'high' ? 0.6 : 0.45;
   }
 
   setBrightness(b) { this.gl.toneMappingExposure = 0.6 + b * 0.4; }
@@ -39,6 +59,7 @@ export class Renderer {
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, this.maxPR || 2) * this.scale;
     this.gl.setPixelRatio(this.pixelRatio);
     this.gl.setSize(w, h, false);
+    if (this.composer) { this.composer.setPixelRatio(this.pixelRatio); this.composer.setSize(w, h); }
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.frameDistance();
@@ -49,8 +70,8 @@ export class Renderer {
   frameDistance() {
     const aspect = this.width / this.height;
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
-    const wantW = aspect >= 1 ? Math.min(23, 13 * aspect) : 15;
-    const wantH = aspect >= 1 ? 13 : 0;
+    const wantW = aspect >= 1 ? Math.min(20.5, 11.5 * aspect) : 14;
+    const wantH = aspect >= 1 ? 11.5 : 0;
     const dW = wantW / (2 * Math.tan(vfov / 2) * aspect);
     const dH = wantH / (2 * Math.tan(vfov / 2));
     this.dist = Math.max(dW, dH) * this.cam.zoom;
@@ -65,10 +86,21 @@ export class Renderer {
     if (this.fastTime > 6000 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.1); this.fastTime = 0; this.resize(); }
   }
 
-  follow(x, y, dt, { facing = 1, bounds, reduced, sensitivity = 1, lookUp = 0 }) {
+  // Platformer camera: velocity-led look-ahead, and a vertical "platform snap" — while airborne the
+  // camera holds the last ground height unless the player leaves a comfort band, so jumps don't bob it.
+  follow(x, y, dt, { facing = 1, bounds, reduced, sensitivity = 1, lookUp = 0, vx = 0, vy = 0, grounded = true }) {
     const c = this.cam;
-    c.lookAhead += (facing * 2.2 - c.lookAhead) * Math.min(1, dt * 1.6);
-    let tx = x + c.lookAhead, ty = y + 2.2 + lookUp;
+    const ahead = facing * 2.2 + Math.max(-1.5, Math.min(1.5, vx * 0.15));
+    c.lookAhead += (ahead - c.lookAhead) * Math.min(1, dt * 1.8);
+    if (c.groundY === undefined || grounded) c.groundY = y;
+    let refY = y;
+    if (!grounded) {
+      if (y < c.groundY - 0.4) { refY = y; c.groundY = Math.min(c.groundY, y + 0.4); }
+      else if (y > c.groundY + 3.2) { refY = y - 3.2; c.groundY = y - 3.2; }
+      else refY = c.groundY;
+    }
+    if (vy < -12) refY -= Math.min(2.5, (-vy - 12) * 0.25); // peek down on long falls
+    let tx = x + c.lookAhead, ty = refY + 2.2 + lookUp;
     if (bounds) {
       const halfW = this.dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * this.camera.aspect;
       tx = Math.max(bounds.minX + halfW - 2, Math.min(bounds.maxX - halfW + 2, tx));
@@ -83,7 +115,7 @@ export class Renderer {
     this.camera.lookAt(c.x + sx * 0.5, c.y + sy * 0.5, 0);
   }
 
-  snap(x, y) { this.cam.x = x; this.cam.y = y + 2.2; this.cam.lookAhead = 0; }
+  snap(x, y) { this.cam.x = x; this.cam.y = y + 2.2; this.cam.lookAhead = 0; this.cam.groundY = y; }
   shake(a) { this.cam.shake = Math.max(this.cam.shake, a); }
 
   // Screen point → world point on the gameplay plane (z = 0).
@@ -101,5 +133,8 @@ export class Renderer {
     return { x: (v.x + 1) / 2 * this.width, y: (1 - v.y) / 2 * this.height, behind: v.z > 1 };
   }
 
-  render() { this.gl.render(this.scene, this.camera); }
+  render() {
+    if (this.composer) { try { this.composer.render(); return; } catch (e) { console.warn('bloom disabled', e); this.composer = null; } }
+    this.gl.render(this.scene, this.camera);
+  }
 }

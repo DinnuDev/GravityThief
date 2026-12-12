@@ -54,11 +54,14 @@ This is the contract between level design and code. If code and this file disagr
 
 ## 5. Player
 
-- Box 0.8 × 1.7 m, mass 1, heft 1. Walk 6 m/s, run 9.5 m/s, ground accel 60 m/s², air accel 30 m/s².
-- Jump: 10.5 m/s impulse, variable height (release early → cut to 45%), coyote time 0.1 s, jump buffer 0.12 s.
+- Box 0.8 × 1.7 m, mass 1, heft 1. Walk 7.2 m/s, run 10 m/s, ground accel 75 m/s² (decel 90), air accel 42 m/s².
+- Jump: 10.8 m/s impulse, variable height (release early → cut), coyote time 0.12 s, jump buffer 0.14 s. Apex hang while jump is held near the top; stronger gravity when falling; terminal speed 22 m/s.
+- Wall slide (max 2.6 m/s down) when pressing into a wall in the air; wall jump 7.5 m/s out, 10.2 m/s up, 0.16 s steering lock. You can't climb a single wall: the next wall jump must be off a different wall until you land.
 - Can push dynamic bodies; push force respects their mass and floor friction. Floating crates are easy to push.
 - Can stand on any body, including floating ones (floating bodies sink slightly under her heft because she weighs 1 stone: this is how "stepping stones" behave).
 - Health: 5. Damage gives 1 s invulnerability and knockback. Death → respawn at last checkpoint with full health; nothing is lost.
+- Falling out of the level costs nothing: Cass is put back on the last static ground she stood on (sampled every 0.25 s, ≥0.6 m from edges).
+- Rewind: hold to run physical time backwards (up to 10 s, 1.5× speed). Bodies, puzzle parts, enemies and the Core's stored heft and charge are restored. Dialogue, triggers, motes and checkpoints are not, so scenes never replay and pickups stay collected.
 
 ## 6. Enemies (Chapters 1–2)
 

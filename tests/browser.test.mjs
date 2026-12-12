@@ -29,10 +29,14 @@ async function open(viewport) {
 }
 const G = (page, fn, ...a) => page.evaluate(fn, ...a);
 async function clickText(page, text) {
-  const ok = await page.evaluate((t) => {
-    const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim().startsWith(t));
-    if (b) { b.click(); return true; } return false;
-  }, text);
+  let ok = false;
+  for (let i = 0; i < 25 && !ok; i++) {
+    ok = await page.evaluate((t) => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim().startsWith(t));
+      if (b) { b.click(); return true; } return false;
+    }, text);
+    if (!ok) await sleep(200);
+  }
   assert.ok(ok, 'button ' + text);
 }
 async function drainDialogue(page, maxMs = 30000) {
@@ -78,6 +82,28 @@ try {
   await sleep(1200);
   await page.screenshot({ path: `${SHOTS}/04-gameplay.png` });
   ok('keyboard movement and jumping work');
+
+  // rewind: walk right, then hold Z and expect to be carried back
+  const rx0 = await G(page, () => window.__game.level.player.body.x);
+  await page.keyboard.down('KeyD'); await sleep(1000); await page.keyboard.up('KeyD'); await sleep(200);
+  const rx1 = await G(page, () => window.__game.level.player.body.x);
+  await page.keyboard.down('KeyZ'); await sleep(700);
+  const rwActive = await G(page, () => window.__game.rewind.active && document.body.classList.contains('rewinding'));
+  await page.screenshot({ path: `${SHOTS}/04b-rewind.png` });
+  await sleep(500); await page.keyboard.up('KeyZ'); await sleep(200);
+  const rx2 = await G(page, () => window.__game.level.player.body.x);
+  assert.ok(rwActive, 'rewind state active while Z held');
+  assert.ok(rx1 > rx0 + 2 && rx2 < rx1 - 1.5, `rewind carried player back (${rx0.toFixed(1)} → ${rx1.toFixed(1)} → ${rx2.toFixed(1)})`);
+  assert.ok(!(await G(page, () => window.__game.rewind.active)), 'rewind ends on release');
+  ok('hold-to-rewind undoes recent movement');
+
+  // falling off the world returns the player to safe ground with no health loss
+  const hp0 = await G(page, () => window.__game.level.player.health);
+  await G(page, () => { const g = window.__game; g.level.player.body.y = g.chapter.bounds.minY - 5; });
+  await sleep(400);
+  const after = await G(page, () => { const g = window.__game, p = g.level.player; return { y: p.body.y, hp: p.health, min: g.chapter.bounds.minY }; });
+  assert.ok(after.y > after.min + 1 && after.hp === hp0, `safe-ground respawn (y ${after.y.toFixed(1)}, hp ${after.hp}/${hp0})`);
+  ok('falls return to the last safe ledge without damage');
 
   // Get to the Core crate (teleport for test speed), interact with E, take the Core
   await G(page, () => { const p = window.__game.level.player.body; p.x = 37.2; p.y = 3.9; p.vx = p.vy = 0; window.__game.renderer.snap(p.x, p.y); });

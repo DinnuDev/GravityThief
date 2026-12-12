@@ -22,6 +22,7 @@ export class TouchControls {
         <button class="t-btn t-jump" data-act="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg><span>Jump</span></button>
         <button class="t-btn t-small t-cycle" data-act="cycle" aria-label="Next target"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
         <button class="t-btn t-small t-interact hidden" data-act="interact" aria-label="Interact"><span>Use</span></button>
+        <button class="t-btn t-small t-rewind" data-act="rewind" aria-label="Rewind time"><svg viewBox="0 0 24 24"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z"/></svg></button>
       </div>
       <button class="t-pause" data-act="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>`;
     this.base = r.querySelector('.t-joy-base');
@@ -102,7 +103,7 @@ export class TouchControls {
     const s = {
       moveX, run, jumpHeld: this.held.has('jump'), jumpPressed: this.edges.has('jump'),
       extract: this.held.has('extract'), transfer: this.held.has('transfer'),
-      interactPressed: this.edges.has('interact'), cyclePressed: this.edges.has('cycle'), pausePressed: this.edges.has('pause'),
+      interactPressed: this.edges.has('interact'), rewind: this.held.has('rewind'), cyclePressed: this.edges.has('cycle'), pausePressed: this.edges.has('pause'),
     };
     this.edges.clear();
     return s;

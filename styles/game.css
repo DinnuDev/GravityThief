@@ -92,3 +92,21 @@
 .card-num { font-family: var(--display); letter-spacing: 0.4em; font-size: 0.85rem; color: var(--amber); }
 .card-title { font-family: var(--display); font-size: clamp(36px, 7vw, 80px); letter-spacing: 0.08em; text-transform: uppercase; margin: 10px 0; text-align: center; }
 .card-place { color: var(--ink-2); letter-spacing: 0.12em; font-size: 0.9rem; text-transform: uppercase; }
+
+/* ---- 0.3: light motes counter ---- */
+.motes { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; letter-spacing: 0.08em; color: var(--ink); background: rgba(8, 13, 15, 0.5); padding: 5px 10px; font-variant-numeric: tabular-nums; }
+.motes .mote-dot { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff6d8 0 30%, #f0c060 60%, rgba(240, 192, 96, 0) 75%); box-shadow: 0 0 8px #f0c060; }
+.motes b { color: #f0c060; font-weight: 700; min-width: 2ch; }
+.motes.bump { animation: moteBump 0.28s ease-out; }
+@keyframes moteBump { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* ---- 0.3: rewind ---- */
+.rewind-meter { position: absolute; left: 50%; bottom: calc(var(--s4) + var(--safe-b, 0px) + 4px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; opacity: 0.35; transition: opacity 0.2s; pointer-events: none; }
+.rewind-meter.active { opacity: 1; }
+.rw-label { font-size: 0.62rem; letter-spacing: 0.22em; color: #9fe3e6; }
+.rw-bar { width: 120px; height: 4px; background: rgba(159, 227, 230, 0.2); }
+.rw-bar i { display: block; height: 100%; background: #9fe3e6; transform-origin: left; }
+.rewind-vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.15s; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(40, 110, 130, 0.45) 100%); }
+body.rewinding .rewind-vignette { opacity: 1; }
+body.rewinding #game { filter: saturate(0.35) hue-rotate(-15deg) contrast(1.08); }
+.reduced-motion .motes.bump { animation: none; }

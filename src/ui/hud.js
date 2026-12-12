@@ -15,6 +15,23 @@ export class Hud {
   }
   show(v) { this.el.classList.toggle('hidden', !v); }
 
+  // Light motes: count + combo chain badge, bump animation on pickup.
+  setMotes(n, total, combo) {
+    const el = document.getElementById('moteCount'), cb = document.getElementById('moteCombo'), box = document.getElementById('motes');
+    const txt = total ? `${n}/${total}` : String(n);
+    if (el.textContent !== txt) { el.textContent = txt; box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump'); }
+    const ct = combo > 1 ? `×${combo}` : '';
+    if (cb.textContent !== ct) cb.textContent = ct;
+  }
+
+  // Rewind meter: visible while there is history to spend or while rewinding.
+  setRewind(fraction, active) {
+    const m = document.getElementById('rewindMeter');
+    document.getElementById('rwFill').style.transform = `scaleX(${Math.max(0, Math.min(1, fraction))})`;
+    m.classList.toggle('active', !!active);
+    document.body.classList.toggle('rewinding', !!active);
+  }
+
   setHealth(h, max) {
     const key = h + '/' + max; if (this.last.h === key) return; this.last.h = key;
     this.health.innerHTML = '';

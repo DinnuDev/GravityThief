@@ -48,6 +48,7 @@
     </div>
     <div class="hud-tr">
       <div class="grav-state" id="gravState"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V6M7 11l5-5 5 5"/></svg><span>LIGHTENING</span></div>
+      <div class="motes" id="motes" aria-label="Light motes collected"><i class="mote-dot" aria-hidden="true"></i><span id="moteCount">0</span><b id="moteCombo"></b></div>
       <button class="icon-btn" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
     <div class="reticle hidden" id="reticle">
@@ -56,6 +57,8 @@
     </div>
     <div class="prompt hidden" id="prompt"><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
     <div class="hint hidden" id="hint"></div>
+    <div class="rewind-meter" id="rewindMeter" aria-hidden="true"><div class="rw-label">REWIND</div><div class="rw-bar"><i id="rwFill"></i></div></div>
+    <div class="rewind-vignette" id="rewindFx" aria-hidden="true"></div>
     <div class="toasts" id="toasts"></div>
     <div class="tutorial hidden" id="tutorial"></div>
   </div>
@@ -123,6 +126,7 @@
   <div id="confirm" class="screen overlay"><div class="confirm-inner"><p id="confirmText"></p><div class="panel-actions"><button class="btn" id="confirmYes">Yes</button><button class="btn ghost" id="confirmNo">Cancel</button></div></div></div>
 
   <noscript><p class="noscript">Gravity Thief needs JavaScript and WebGL.</p></noscript>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

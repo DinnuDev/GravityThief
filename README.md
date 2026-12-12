@@ -5,7 +5,9 @@ The universe is losing its gravity, and someone is collecting it. You play Cass 
 engineer whose stolen wrist device, the **Gravity Core**, can take the weight (*heft*) out of things and
 give it to something else.
 
-> **Build status (0.2):** Chapters 1 and 2 are complete and playable end to end. Chapters 3–12, the bosses
+> **Build status (0.3):** Chapters 1 and 2 are complete and playable end to end, now with hold-to-rewind,
+> forgiving safe-ground respawns, wall jumps, collectible light motes with combo chains and chapter ranks,
+> smooth rounded character models, a richer backdrop and bloom. Chapters 3–12, the bosses
 > and the five endings are fully designed in `docs/` but **not built yet**. See `docs/DEV_CHECKLIST.md`
 > for exactly what works and what is outstanding.
 
@@ -37,7 +39,8 @@ node tools/make-icons.mjs       # only if you change the icon art
 | Action | Keyboard / mouse | Gamepad | Touch |
 |---|---|---|---|
 | Move / run | A D or ← → / hold Shift | Left stick / B | Drag on left side (push far to run) |
-| Jump | Space, W, ↑ | A | Jump |
+| Jump (hold for height; jump off walls) | Space, W, ↑ | A | Jump |
+| **Rewind time (hold)** | Z or Backspace | LB | ⟲ rewind button |
 | Aim | Mouse pointer | Right stick | Tap an object (or auto-target) |
 | Take heft (extract) | Hold left mouse or Q | Hold RT | Hold **Take** |
 | Give heft (transfer) | Hold right mouse or R | Hold LT | Hold **Give** |

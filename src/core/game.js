@@ -10,6 +10,7 @@ import { keyName, DEFAULT_BINDINGS } from '../controls/input.js';
 import { UPGRADES } from '../../data/upgrades.js';
 import { ACHIEVEMENTS } from '../../data/achievements.js';
 import { normalizeSettings } from '../settings/settings.js';
+import { Rewind } from './rewind.js';
 
 const REFUSE_TEXT = {
   'full': 'CORE FULL', 'empty': 'NO HEFT LEFT', 'too-heavy': 'TOO HEAVY FOR THIS CORE', 'locked': 'TRANSFER NOT LEARNED',
@@ -32,6 +33,9 @@ export class Game {
     this.saveStatus = '';
     this.impactCooldown = 0;
     this.objective = '';
+    this.hitStop = 0;
+    this.combo = { n: 0, t: 0 };
+    this.rewind = null;
     this.wireEvents();
   }
 
@@ -71,7 +75,7 @@ export class Game {
     items.push({ label: 'Upgrade Archive', action: () => this.menus.buildArchive(this.profile.bestCore || 0) });
     items.push({ label: 'Settings', action: () => this.openSettings(false) });
     items.push({ label: 'Credits', action: () => this.menus.buildCredits() });
-    this.menus.buildMain(items, `Build 0.2 · Chapters 1–2 playable · Saves: ${this.save.backend}`);
+    this.menus.buildMain(items, `Build 0.3 · Chapters 1–2 playable · Saves: ${this.save.backend}`);
   }
 
   async slotPicker(mode) {
@@ -138,7 +142,7 @@ export class Game {
 
   // ---------------------------------------------------------------- sessions
   freshSession(slot) {
-    return { slot, flags: new Flags(), collectibles: { echo: [], kite: [] }, stats: { enemies: 0, deaths: 0, playTime: 0, falls: 0 }, completed: [], replay: false };
+    return { slot, flags: new Flags(), collectibles: { echo: [], kite: [] }, stats: { enemies: 0, deaths: 0, playTime: 0, falls: 0, motes: 0, rewound: 0 }, completed: [], replay: false };
   }
 
   async newGame(slot) {
@@ -177,7 +181,9 @@ export class Game {
     this.level = new Level(chapter, this.events, this.core);
     this.env.quality = this.renderer.quality;
     this.env.build(chapter.env, chapter.bounds);
-    this.view = new LevelView(this.renderer, this.level, { reduced: this.settings.reducedMotion });
+    this.view = new LevelView(this.renderer, this.level, { reduced: this.settings.reducedMotion, quality: this.renderer.quality });
+    this.rewind = new Rewind(this.level, this.core);
+    this.combo = { n: 0, t: 0 }; this.hitStop = 0;
     this.companion = false;
     this.applySettings();
     if (data && data.snapshot) {
@@ -198,6 +204,9 @@ export class Game {
     this.dialogue = new DialogueRunner({ ui: this.dlgUI, audio: this.audio, flags: this.session.flags, events: this.events });
     this.levelStartTime = this.session.stats.playTime;
     this.levelDeaths = this.session.stats.deaths;
+    this.levelRewound = this.session.stats.rewound || 0;
+    this.moteTotal = this.level.entities.filter((e) => e.type === 'mote').length;
+    this.hud.setMotes(this.motesTaken(), this.moteTotal, 0);
     if (!data || !data.snapshot) await this.titleCard(chapter);
     const g = this.facade();
     await chapter.script.start?.(g);
@@ -226,7 +235,10 @@ export class Game {
     if (text) document.getElementById('loadText').textContent = text;
   }
 
+  motesTaken() { return this.level ? this.level.entities.filter((e) => e.type === 'mote' && e.taken).length : 0; }
+
   disposeLevel() {
+    if (this.rewind) { this.rewind.clear(); this.rewind = null; document.body.classList.remove('rewinding'); }
     if (this.view) this.view.dispose();
     this.view = null; this.level = null; this.target = null; this.lockedTarget = null;
     this.audio.beam(false);
@@ -300,6 +312,7 @@ export class Game {
     const T = {
       move: { keyboard: `Move ${k('left')} ${k('right')} · Jump ${k('jump')} · Run ${k('run')}`, gamepad: 'Move <kbd>Left stick</kbd> · Jump <kbd>A</kbd> · Run <kbd>B</kbd>', touch: 'Drag on the left side to move · <b>Jump</b> on the right' },
       extract: { keyboard: `Aim at an object with the mouse. Hold <kbd>Left mouse</kbd> or ${k('extract')} to <b>take</b> its heft.`, gamepad: 'Aim with the <kbd>Right stick</kbd>. Hold <kbd>RT</kbd> to <b>take</b> heft.', touch: 'Tap an object to target it. Hold <b>Take</b> to pull its heft into the Core.' },
+      rewind: { keyboard: `Made a mistake? <b>Hold</b> ${k('rewind')} to <b>rewind time</b> up to 10 seconds.`, gamepad: 'Made a mistake? <b>Hold</b> <kbd>LB</kbd> to <b>rewind time</b> up to 10 seconds.', touch: 'Made a mistake? <b>Hold</b> the <b>rewind</b> button to run time backwards.' },
       transfer: { keyboard: `Hold <kbd>Right mouse</kbd> or ${k('transfer')} to <b>give</b> stored heft to the target.`, gamepad: 'Hold <kbd>LT</kbd> to <b>give</b> stored heft to the target.', touch: 'Hold <b>Give</b> to pour stored heft into the target.' },
     };
     const html = T[kind]?.[dev] || T[kind]?.keyboard;
@@ -357,9 +370,17 @@ export class Game {
     }
     const time = Math.round(s.stats.playTime - this.levelStartTime);
     const echoes = (s.collectibles.echo || []).length;
+    const motes = this.motesTaken(), moteTotal = this.moteTotal || 0;
+    const rewound = Math.round((s.stats.rewound || 0) - (this.levelRewound || 0));
+    const rank = this.rankFor(motes, moteTotal, s.stats.deaths - this.levelDeaths);
+    const best = (this.profile.ranks = this.profile.ranks || {});
+    const order = 'CBAS';
+    if (!best[ch.id] || order.indexOf(rank) > order.indexOf(best[ch.id])) { best[ch.id] = rank; this.saveProfile(); }
+    if (moteTotal && motes >= moteTotal) this.unlock('allMotes');
     this.menus.showComplete(true, {
       number: ch.number, title: ch.title,
-      stats: [['Time', `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`], ['Haldis echoes found', `${echoes}`], ['Respawns', String(s.stats.deaths - this.levelDeaths)]],
+      rank,
+      stats: [['Rank', rank + (best[ch.id] && best[ch.id] !== rank ? ` (best ${best[ch.id]})` : '')], ['Time', `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`], ['Light motes', `${motes} / ${moteTotal}`], ['Haldis echoes found', `${echoes}`], ['Respawns', String(s.stats.deaths - this.levelDeaths)], ['Time rewound', `${rewound}s`]],
       note: nextBuilt ? '' : `Next: Chapter ${next ? next.number : ''} — ${next ? next.title : ''}. This chapter is designed but not built yet, so this is the end of the current build. Your progress is saved.`,
       items: [
         nextBuilt ? { label: `Continue to Chapter ${next.number}`, primary: true, action: () => { this.menus.showComplete(false); this.startChapter(next.id, s.replay ? { replay: true } : { data: null }); } } : null,
@@ -367,6 +388,16 @@ export class Game {
         { label: 'Main menu', action: () => this.toMenu() },
       ].filter(Boolean),
     });
+  }
+
+  // S: every mote and no respawns · A: 85% of motes · B: half · C: finished.
+  rankFor(m, total, respawns) {
+    if (!total) return 'A';
+    const f = m / total;
+    if (f >= 1 && respawns === 0) return 'S';
+    if (f >= 0.85) return 'A';
+    if (f >= 0.5) return 'B';
+    return 'C';
   }
 
   async toMenu() {
@@ -413,6 +444,7 @@ export class Game {
     ev.on('core-end', () => A.beam(false));
     ev.on('core-stone', ({ mode, body, stored }) => {
       A.play(mode, { n: stored });
+      if (this.view && body) this.view.burst('stone', { x: body.x, y: body.y, mode });
       this.progress();
       if (mode === 'extract' && stored >= this.core.stats.capacity) { A.play('core-full'); }
       if (mode === 'extract') this.unlock('firstTheft');
@@ -426,19 +458,38 @@ export class Game {
       this.impactCooldown = 0.06;
       A.play('impact', { speed, heft: body.heft });
     });
-    ev.on('shock', ({ heft }) => { A.play('shock'); if (this.settings.screenShake && !this.settings.reducedMotion) this.renderer.shake(0.5 + heft * 0.08); caption('[heavy impact shockwave]'); });
+    ev.on('shock', (sh) => { const heft = sh.heft || 0; A.play('shock'); this.hitStop = Math.max(this.hitStop, 0.06); if (this.view && sh.x !== undefined) this.view.burst('shock', { x: sh.x, y: sh.y }); if (this.settings.screenShake && !this.settings.reducedMotion) this.renderer.shake(0.5 + heft * 0.08); caption('[heavy impact shockwave]'); });
     ev.on('cable-snap', () => { A.play('snap'); caption('[cable snaps]'); this.progress(); });
     ev.on('door-open', () => { A.play('door'); caption('[gate grinds open]'); });
     ev.on('door-latched', () => this.progress());
     ev.on('plate-on', () => { A.play('plate'); this.progress(); });
     ev.on('plate-off', () => A.play('plate-off'));
     ev.on('checkpoint', (c) => { this.level.checkpoint = { x: c.x, y: c.y, id: c.id }; A.play('checkpoint'); this.progress(); this.autosave('checkpoint'); });
-    ev.on('player-jump', () => A.play('jump'));
-    ev.on('player-land', (s) => { if (s > 3) A.play('land', { speed: s }); });
+    ev.on('player-jump', (j) => { A.play('jump'); this.view && j && this.view.burst('jump', j); });
+    ev.on('player-walljump', (j) => { A.play('walljump'); this.view && this.view.burst('walljump', j); });
+    ev.on('player-land', (l) => { const sp = l ? l.speed || 0 : 0; if (sp > 3) A.play('land', { speed: sp }); this.view && l && this.view.burst('land', l); });
+    ev.on('mote', (m) => {
+      const c = this.combo; c.n = c.t > 0 ? c.n + 1 : 1; c.t = 1.4;
+      this.session.stats.motes = (this.session.stats.motes || 0) + 1;
+      A.play('mote', { n: c.n });
+      this.view && this.view.burst('mote', m);
+      this.hud.setMotes(this.motesTaken(), this.moteTotal, c.n);
+      if (c.n === 8) this.hud.toast('Chain ×8 — light-footed!');
+    });
     ev.on('player-hurt', () => { A.play('hurt'); if (this.settings.screenShake && !this.settings.reducedMotion) this.renderer.shake(0.25); });
     ev.on('player-dead', () => this.respawn(true));
-    ev.on('fell', () => { this.session.stats.falls = (this.session.stats.falls || 0) + 1; this.level.player.health -= 1; this.respawn(this.level.player.health <= 0); });
-    ev.on('enemy-killed', ({ how }) => { A.play('drone-die'); if (how === 'grounded' || how === 'crashed') this.unlock('grounded'); });
+    // Falling is never punished: Cass is put back on the last safe ledge she stood on, at full health.
+    ev.on('fell', () => {
+      this.session.stats.falls = (this.session.stats.falls || 0) + 1;
+      const p = this.level.player;
+      p.toSafeGround(); this.core.end();
+      this.renderer.snap(p.body.x, p.body.y);
+      this.view && this.view.burst('respawn', { x: p.body.x, y: p.body.y });
+      A.play('checkpoint');
+      if (!this.profile.achievements.rewind) this.tutorial('rewind');
+      this.hud.toast(this.rewind && this.rewind.seconds > 1 ? 'Back on solid ground · tip: hold Rewind to undo mistakes' : 'Back on solid ground');
+    });
+    ev.on('enemy-killed', (k) => { const how = k.how; A.play('drone-die'); this.hitStop = Math.max(this.hitStop, 0.09); const eb = k.enemy && k.enemy.body; if (this.view && eb) this.view.burst('kill', { x: eb.x, y: eb.y }); if (how === 'grounded' || how === 'crashed') this.unlock('grounded'); });
     ev.on('enemy-jammed', () => caption('[drone thrusters scream]'));
     ev.on('prop-returned', (e) => this.hud.toast(`${e.label} drifted away and was recovered`));
     ev.on('toast', (t) => this.hud.toast(t));
@@ -457,6 +508,8 @@ export class Game {
     if (!full) lv.player.health = Math.max(1, lv.player.health);
     this.core.end();
     this.renderer.snap(c.x, c.y);
+    this.rewind && this.rewind.clear();
+    this.view && this.view.burst('respawn', { x: c.x, y: c.y + 0.9 });
     this.hud.toast(full ? 'Back at the last checkpoint' : 'Fell — back at the last checkpoint');
   }
 
@@ -560,10 +613,12 @@ export class Game {
     }
     if (!this.level) return;
     if (input.pausePressed) { if (this.state === 'play') this.pause(); else if (this.state === 'pause') this.resume(); }
-    if (this.state === 'play') this.updatePlay(dt, input);
-    this.view.update(this.state === 'play' ? dt : 0, { target: this.target, beamTarget: this.core.mode ? this.core.target : null, companion: this.companion, speaking: this.dialogue.speaker });
+    let simDt = dt;
+    if (this.hitStop > 0) { this.hitStop -= dt; simDt = this.settings.reducedMotion ? dt : dt * 0.08; }
+    if (this.state === 'play') this.updatePlay(simDt, input);
+    this.view.update(this.state === 'play' ? simDt : 0, { target: this.target, beamTarget: this.core.mode ? this.core.target : null, companion: this.companion, speaking: this.dialogue.speaker });
     const p = this.level.player;
-    this.renderer.follow(p.body.x, p.body.y, dt, { facing: p.facing, bounds: this.chapter.bounds, reduced: this.settings.reducedMotion, sensitivity: this.settings.cameraSensitivity });
+    this.renderer.follow(p.body.x, p.body.y, dt, { facing: p.facing, vx: p.body.vx, vy: p.body.vy, grounded: p.body.onGround || p.state === 'wall' || !!(this.rewind && this.rewind.active), bounds: this.chapter.bounds, reduced: this.settings.reducedMotion, sensitivity: this.settings.cameraSensitivity });
     this.env.update(this.state === 'play' ? dt : 0, this.renderer.cam.x, this.settings.reducedMotion);
     this.renderer.render();
     this.updateHud(dt);
@@ -579,6 +634,21 @@ export class Game {
       if (this.input.pressed && false) {}
       input.moveX = 0; input.jumpPressed = false; input.extract = input.transfer = false;
     }
+    // Rewind: hold to run the level backwards. Mistakes are never permanent.
+    const rw = this.rewind;
+    if (rw && input.rewind && !this.dialogue.active) {
+      if (!rw.active) { if (rw.begin()) { this.audio.play('rewind'); this.audio.beam(false); this.target = null; this.unlock('rewind'); } }
+      if (rw.active) {
+        const before = rw.used;
+        const more = rw.step(dt);
+        s.stats.rewound = (s.stats.rewound || 0) + (rw.used - before);
+        this.level.player.animT -= dt;
+        if (!more) { rw.end(); this.audio.play('refuse'); this.refuseFlash = null; }
+        this.hud.setRewind(rw.fraction, rw.active);
+        return;
+      }
+    } else if (rw && rw.active) { rw.end(); this.last = performance.now(); }
+    if (this.combo.t > 0) { this.combo.t -= dt; if (this.combo.t <= 0) { this.combo.n = 0; this.hud.setMotes(this.motesTaken(), this.moteTotal, 0); } }
     this.updateTarget(input);
     this.handleCore(input);
     // interaction
@@ -586,6 +656,8 @@ export class Game {
     this.nearInteract = near;
     if (near && input.interactPressed) { this.audio.play('ui'); near.interact(this.level.ctx); }
     this.level.update(dt, input);
+    if (rw && !this.dialogue.active) rw.record(dt);
+    this.hud.setRewind(rw ? rw.fraction : 0, false);
     // hints
     if (this.hintKey && this.settings.hints && !this.dialogue.active) {
       this.hintT += dt;

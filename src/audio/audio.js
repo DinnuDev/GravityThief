@@ -113,6 +113,14 @@ export class AudioEngine {
       case 'plate': this.tone({ f: 523, type: 'triangle', dur: 0.15, vol: 0.12 }); this.tone({ f: 784, type: 'triangle', dur: 0.25, vol: 0.12, at: 0.08 }); break;
       case 'plate-off': this.tone({ f: 784, f2: 392, type: 'triangle', dur: 0.2, vol: 0.08 }); break;
       case 'jump': this.noise({ dur: 0.08, vol: 0.05, f: 1500, q: 1 }); break;
+      case 'walljump': this.noise({ dur: 0.07, vol: 0.07, f: 2200, q: 2 }); this.tone({ f: 330, f2: 520, type: 'triangle', dur: 0.1, vol: 0.04, rev: 0 }); break;
+      case 'mote': { // pentatonic chime that climbs with the combo chain
+        const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+        const st = scale[Math.min(scale.length - 1, Math.max(0, (p.n || 1) - 1))];
+        const f = 659 * Math.pow(2, st / 12);
+        this.tone({ f, type: 'sine', dur: 0.35, vol: 0.07, rev: 0.5 }); this.tone({ f: f * 2, type: 'sine', dur: 0.2, vol: 0.025, rev: 0.5, at: 0.02 });
+        break; }
+      case 'rewind': this.tone({ f: 900, f2: 180, type: 'sawtooth', dur: 0.45, vol: 0.05, filter: { f: 1800 }, rev: 0.4 }); this.noise({ dur: 0.45, vol: 0.06, f: 3000, f2: 400, q: 2 }); break;
       case 'land': this.noise({ dur: 0.1, vol: Math.min(0.15, (p.speed || 5) / 60), f: 400, type: 'lowpass' }); break;
       case 'step': this.noise({ dur: 0.05, vol: 0.03, f: 700 + Math.random() * 300, q: 2, rev: 0 }); break;
       case 'hurt': this.tone({ f: 300, f2: 120, type: 'sawtooth', dur: 0.25, vol: 0.12, filter: { f: 1200 } }); break;

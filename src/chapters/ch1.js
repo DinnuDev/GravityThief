@@ -1,6 +1,7 @@
 // CHAPTER 1 — THE FALLING CITY (Halvard, Foundry District)
 // Layout coordinates in metres; ground level y = 0. See docs/GAME_DESIGN_DOCUMENT.md §6.
 import D from '../../data/dialogue/ch1.js';
+import { moteLine, moteArc } from '../world/entities.js';
 
 const S = (x0, x1, y0, y1, mat = 'concrete', extra = {}) => ({ t: 'solid', x0, x1, y0, y1, mat, ...extra });
 
@@ -73,6 +74,17 @@ export default {
     S(115.5, 116, 9, 14, 'cabin'),
     { t: 'use', id: 'dace', x: 112.5, y: 9, prompt: 'Talk to Dace', name: 'Dace Holloway' },
     S(120, 124, 9, 30, 'brick'),
+    // weight motes: reward the jump arcs, the rides and the detours
+    ...moteLine(-3, 1.2, 4, 1.2, 4),
+    ...moteArc(6.5, 9, 1.6, 1.2, 3),
+    ...moteArc(17.5, 21.5, 1.4, 2.2, 4),
+    ...moteLine(26, 2.8, 28, 3.4, 2),
+    ...moteLine(46.5, 5.2, 46.5, 7.2, 2),
+    ...moteLine(71.2, 5.2, 71.2, 10.4, 5),
+    ...moteArc(85.6, 88.6, 9.6, 2, 4),
+    ...moteLine(96.5, 11.2, 96.5, 15.4, 4),
+    ...moteLine(90.6, 15.3, 93.4, 15.3, 3),
+    ...moteLine(104, 9.8, 106.4, 9.8, 3),
   ],
 
   // Puzzle hints (Settings → Assist → Puzzle hints), shown after 45 s without progress.

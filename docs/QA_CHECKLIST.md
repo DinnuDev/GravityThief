@@ -8,6 +8,10 @@ Evidence column: **N** = Node test (`tests/physics.test.mjs`, `tests/levels.test
 | Continue after reload (position, Core, puzzle state) | Pass | B |
 | Player movement (keyboard) | Pass | B, N |
 | Jumping, pit and gap jumps | Pass | B, N |
+| Hold-to-rewind (Z) undoes movement; ends on release | Pass | B |
+| Fall off the world → safe ledge, no health loss | Pass | B |
+| Light motes collected, counter + combo | Pass | B (screenshots), N (snapshot) |
+| Wall slide / wall jump | Implemented; not asserted | — |
 | Collision, stacking, pushing crates | Pass | N |
 | Gravity extraction (mouse-aimed) | Pass | B, N |
 | Gravity transfer | Pass | N (pour, lift, drones, cable) |

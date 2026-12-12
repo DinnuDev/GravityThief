@@ -238,3 +238,33 @@ export class Figure extends Entity {
   constructor(def) { super(def); this.hidden = def.hidden ?? true; }
   snapshot() { return null; }
 }
+
+// Weight mote: a loose grain of heft drifting in the Lightening. Collectible; never rewound.
+export class Mote extends Entity {
+  constructor(def) { super(def); this.x = def.x; this.y = def.y; this.taken = false; this.t = Math.random() * 6; }
+  update(dt, ctx) {
+    if (this.taken) return;
+    this.t += dt;
+    const p = ctx.player.body;
+    const dx = p.x - this.x, dy = p.y - this.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < 3.2) { // gentle magnet so near-misses still count
+      const d = Math.sqrt(d2) || 1; this.x += dx / d * dt * 6; this.y += dy / d * dt * 6;
+    }
+    if (d2 < 0.7) { this.taken = true; ctx.events.emit('mote', this); }
+  }
+  snapshot() { return { k: this.taken }; }
+  restore(s) { this.taken = s.k; }
+}
+
+// Helpers for laying out motes in chapter data.
+export function moteLine(x0, y0, x1, y1, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) { const u = n === 1 ? 0.5 : i / (n - 1); out.push({ t: 'mote', x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u }); }
+  return out;
+}
+export function moteArc(x0, x1, y, h, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; out.push({ t: 'mote', x: x0 + (x1 - x0) * u, y: y + Math.sin(u * Math.PI) * h }); }
+  return out;
+}
